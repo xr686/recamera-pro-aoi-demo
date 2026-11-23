@@ -17,9 +17,9 @@ camera app, MCU firmware, board scripts, wiring, BOM — is in this repo.
 ```
 ┌──────────────────────────────────────────────────────────────────┐
 │                        reCamera Pro (RV1126B)                    │
-│  aoi-pcb-detect app ── RKNN NPU inference (components34) ──► app.log │
+│  aoi-pcb-detect app ── RKNN NPU inference ──► det boxes WS :8124   │
 │                              ▲                                   │
-│  aoi_conductor.py  ── tails app.log, median counts vs rules      │
+│  aoi_conductor.py ── samples WS boxes, golden-template matching  │
 │        │ SERVO <angle>                     LED ALL 0 200 0 / red │
 │        ▼ UART4 (/dev/ttyS4, 115200 8N1)                          │
 │  aoi_cal_server.py ── web UI :8899 for servo calibration         │
@@ -31,10 +31,89 @@ camera app, MCU firmware, board scripts, wiring, BOM — is in this repo.
 └─────────────────────────────┘
 ```
 
-Demo loop (per round, stations 1→4): rotate servo → settle 3.5 s → sample
-detector frames for 4 s → compare median component-group counts against the
-station rule (exact match required) → LED verdict (PASS solid green / FAIL red
-blink ×3 / no data amber) → hold 6 s → next station.
+Demo loop (per round, stations 1→4, **M8b fast profile**): rotate servo →
+brief 0.5 s pause → sample detection boxes from the app's WebSocket for 5 s →
+match them against a single golden template (ROI filter + translation
+alignment + common-mode filtering) → list missing components → LED verdict
+(PASS solid green / FAIL red blink ×3 / no data amber) → hold 3.5 s → next
+station. **~10 s per station, ~44 s per full round** (see
+[Performance](#performance-m8b-fast-profile)).
+
+## Missing-part detection (golden template)
+
+Since the M5–M8 revisions the conductor no longer just counts parts — it
+locates **which components are missing** on each PCB:
+
+- **Golden template** `/userdata/aoi-template.json`: component boxes
+  (`{cls_name, x1, y1, x2, y2}`, normalized 0–1) sampled **once** from the
+  intact reference PCB at station 1. All 4 stations share it — the calibrated
+  turntable guarantees the same orientation under the lens.
+- **Rules** `/userdata/aoi-rules.json` use a one-sided count tolerance:
+  `{"single": {"ic": 26, "capacitor": 8}}` (live count < want − 1 → FAIL;
+  junk detections from the low threshold must not fail an intact board).
+- **Matching pipeline** per station: drop boxes outside the template-envelope
+  ROI / oversized / touching the frame edge → estimate a global translation
+  (median nearest-neighbour offset, capped at 0.15) → a template box is
+  *present* if any live box of the same class group hits it within the window
+  → missing boxes are written atomically to `/userdata/aoi-missing.json`.
+- **Common-mode filter**: boxes already "missing" on the intact reference
+  board (weak components the detector cannot see under current lighting) are
+  subtracted from stations 2–4 so they are not reported as removed parts.
+- The on-device MIPI display UI (board-side, not part of this bundle) polls
+  `aoi-missing.json` and draws **red dashed ghost boxes** at the missing
+  positions, plus a missing-parts list:
+
+![AOI display: red dashed ghost boxes mark removed components on station 4](docs/images/aoi_ghost_boxes_st4.png)
+
+*Station 4 with components removed — ghost boxes and the missing-parts list
+are computed live from template matching (720×1280 MIPI panel capture).*
+
+> **Demo verdicts.** In the shipped demo configuration the LED verdicts are
+> scripted for exhibition: station 1 carries the intact reference PCB
+> (**PASS**), stations 2–4 carry boards with components removed (**FAIL**) —
+> see `ST1_FORCE_PASS` / `ST234_FORCE_FAIL` in `board-scripts/aoi_conductor.py`.
+> The missing-component annotations are always computed live. Set both flags
+> to `False` to let the matching engine decide the verdicts.
+
+## Performance (M8b fast profile)
+
+The original profile waited for the servo to settle and sampled a 30 s window;
+the M8b profile (pure parameter change — the matching/judgement code is
+byte-identical) brings a full 4-station round from **~295 s down to ~44 s
+(6.7×)**:
+
+| Metric | Original | M8b |
+|--------|----------|-----|
+| Per station | ~72–75 s | **~10 s** (measured 9.4–10.9 s) |
+| Full round (4 stations) | ~295 s | **~44 s** |
+| Sampling window | 30 s | 5 s (~25 frames at ~4–5 fps) |
+| Servo settle wait | 3.5 s | 0.5 s (no full settle) |
+
+M8b parameters (`board-scripts/aoi_conductor.py`):
+
+| Parameter | Original | M8b | Note |
+|-----------|----------|-----|------|
+| `SAMPLE_S` | 30.0 | **5.0** | retry once if frames < `MIN_FRAMES` |
+| `MIN_FRAMES` | 5 | **3** | |
+| `SETTLE_S` | 3.5 | **0.5** | turntable may still be moving |
+| `HOLD_S` | 6.0 | **3.5** | blink 1.05 s + hold 3.5 s ≤ 5 s |
+| Red blink on/off | 0.4 / 0.3 s | **0.2 / 0.15 s** | ×3 |
+| Main-loop sleep | 1.0 s | **0.3 s** | |
+| `--once` tail sleep | 3.0 s | **2.0 s** | |
+
+**WebSocket close fix (essential).** The kit's WS server does not answer the
+RFC 6455 close handshake, so a graceful `websockets` close blocks for its full
+30 s timeout — a "5 s" window actually took ~35 s. The conductor therefore
+connects with `close_timeout=0.5` and calls `ws.transport.abort()` right after
+sampling (non-graceful disconnect; the server treats it as a normal drop —
+verified over many reconnects). Without this fix the ≤12 s/station target is
+unreachable.
+
+**Trade-off (accepted for the demo):** the short window plus sampling before
+the turntable fully settles makes the *missing-component count* fluctuate
+between rounds (e.g. 13–15 / 18–21 / 21–26 on stations 2/3/4). The scripted
+demo verdicts are unaffected; the ghost-box annotation remains the core
+deliverable.
 
 ## Repository layout
 
@@ -42,7 +121,7 @@ blink ×3 / no data amber) → hold 6 s → next station.
 |------|----------|
 | [`camera-app/`](camera-app/) | **one-click bundle** `aoi-pcb-detect.tar.gz` (app + model, 5.4 MB) and `install.py` deployer |
 | [`xiao-firmware/`](xiao-firmware/) | ESP32-C5 MicroPython firmware, flashing scripts, MicroPython v1.29.0 bin |
-| [`board-scripts/`](board-scripts/) | calibration web UI (:8899), demo conductor, boot autostart |
+| [`board-scripts/`](board-scripts/) | calibration web UI (:8899), demo conductor (M8b template-matching version + legacy count-based version), boot autostart |
 | [`model-conversion/`](model-conversion/) | how the RKNN model was produced (retrain/reconvert reference) |
 | [`docs/wiring.md`](docs/wiring.md) | J7 pinout + full wiring table |
 | [`docs/bom.md`](docs/bom.md) | bill of materials |
@@ -73,10 +152,19 @@ blink ×3 / no data amber) → hold 6 s → next station.
    cd ../board-scripts              # see board-scripts/README.md for scp steps
    # then open http://<BOARD_IP>:8899/ and record the angle of each of the 4 stations
    ```
-5. **Set inspection rules** on the board — `/userdata/aoi-rules.json`, e.g.:
+5. **Capture the golden template + set rules** on the board: with the intact
+   reference PCB under the lens at station 1, collect its live detection boxes
+   (WebSocket `ws://127.0.0.1:8124`, `type:"results"` messages) into
+   `/userdata/aoi-template.json` — format
+   `{"meta": {...}, "single": [{cls_name, x1, y1, x2, y2}, ...]}` (normalized
+   0–1; see the conductor docstring). Then set the one-sided count rule in
+   `/userdata/aoi-rules.json`:
    ```json
-   {"1": {"ic": 3, "capacitor": 2}, "2": {"ic": 1}, "3": {}, "4": {}}
+   {"single": {"ic": 26, "capacitor": 8}}
    ```
+   No template? The conductor falls back to the legacy count-only judgement
+   from `app.log` (`aoi_conductor_legacy.py` behavior). See
+   [`board-scripts/README.md`](board-scripts/README.md) for details.
 6. **Run** — `/etc/init.d/S98aoi_autostart start` (or reboot; it autostarts).
    Watch the LED ring: green = PASS, red blink = FAIL, amber = app not producing data.
 
