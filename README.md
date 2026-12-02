@@ -1,4 +1,41 @@
-# reCamera Pro AOI Demo — 4-Station PCB Component Inspection
+<div align="center">
+
+# 🔍 reCamera Pro AOI Demo — 4-Station PCB Component Inspection
+
+**An end-to-end Automated Optical Inspection demo on Seeed reCamera Pro (RV1126B) + XIAO ESP32-C5**
+
+![Platform](https://img.shields.io/badge/Platform-reCamera%20Pro%20%7C%20RV1126B-2ea44f)
+![Model](https://img.shields.io/badge/Model-YOLOv8n%20%7C%2034--class%20%7C%20RKNN-blue)
+![MCU](https://img.shields.io/badge/MCU-XIAO%20ESP32--C5%20%7C%20MicroPython-blueviolet)
+![Turntable](https://img.shields.io/badge/Turntable-4%20Stations-teal)
+![Status](https://img.shields.io/badge/Status-Demo%20Only%20%C2%B7%20Not%20Production%20AOI-orange)
+
+[简体中文](./README_zh.md) | English
+
+</div>
+
+---
+
+<div align="center">
+<img src="https://files.seeedstudio.com/wiki/reCamera-Pro/Application/AOI/AOI_1.jpg" width="720" alt="reCamera Pro AOI demo rig" />
+<br/>
+<em>The 4-station AOI demo rig: reCamera Pro looking down at a servo-driven turntable, with a XIAO ESP32-C5 driving the servo and the WS2812B verdict ring.</em>
+</div>
+
+<div align="center">
+<img src="https://files.seeedstudio.com/wiki/reCamera-Pro/Application/AOI/AOI_14.gif" width="720" alt="AOI demo loop in motion" />
+<br/>
+<em>Demo loop in motion: rotate → detect → golden-template match → PASS (green) / FAIL (red blink) verdict.</em>
+</div>
+
+> ## ⚠️ Demo limitations — please read first
+>
+> **This project demonstrates an end-to-end AOI-style workflow; it is NOT a rigorous AOI inspection method and NOT production-ready.**
+>
+> - The detector is a **general-purpose electronic-component model** (YOLOv8n, 34 classes) that has **not been fine-tuned** for these specific PCBs or this inspection task.
+> - As a result, **missing/ghost boxes sometimes do not line up with the actual component positions**, and **mis-detections happen**: an intact board can be reported as **FAIL** (false alarm), and a genuinely removed component can be **missed** (false negative).
+> - Results are sensitive to **lighting conditions, board placement on the turntable, and the golden reference sample**.
+> - A production-grade AOI system requires a **task-specific trained model**, **controlled lighting and mechanical fixtures**, and **validated inspection rules** — none of which this demo claims to provide.
 
 An end-to-end **Automated Optical Inspection (AOI)** demo built on the
 [Seeed reCamera Pro](https://www.seeedstudio.com/) (RV1126B): a servo-driven
@@ -6,11 +43,6 @@ An end-to-end **Automated Optical Inspection (AOI)** demo built on the
 component detector counts parts, and a rules engine flashes **PASS (green) /
 FAIL (red)** on a WS2812B ring. Everything you need to replicate it — model,
 camera app, MCU firmware, board scripts, wiring, BOM — is in this repo.
-
-> 中文简介：基于 reCamera Pro（RV1126B）的 4 工位 PCB 元件 AOI 演示。舵机转盘把
-> PCB 依次转到镜头下，板端 RKNN 模型（YOLOv8n，34 类元件）检测计数，按规则判定
-> 后用 WS2812B 灯环显示 PASS（绿）/ FAIL（红闪）。仓库内含相机 App 一键包
-> （模型已打包）、XIAO ESP32-C5 固件、板端脚本、接线表、BOM 和模型转换资料。
 
 ## How it works
 
@@ -74,6 +106,9 @@ are computed live from template matching (720×1280 MIPI panel capture).*
 > see `ST1_FORCE_PASS` / `ST234_FORCE_FAIL` in `board-scripts/aoi_conductor.py`.
 > The missing-component annotations are always computed live. Set both flags
 > to `False` to let the matching engine decide the verdicts.
+
+⚠️ Remember: these annotations come from an untuned general-purpose demo
+detector — see the **Demo limitations** notice at the top of this README.
 
 ## Performance (M8b fast profile)
 
