@@ -30,6 +30,8 @@
 
 > ## ⚠️ Demo limitations — please read first
 >
+> **reCamera Pro is fully capable of real AOI inspection.** To get production-quality results, fine-tune the bundled detector on images of your own PCBs — or train a dedicated PCB model — and pair it with controlled lighting and fixtures. This demo deliberately ships an **untuned general-purpose model**, so the results you see here show the out-of-the-box workflow, **not the inspection accuracy the hardware can ultimately deliver**.
+>
 > **This project demonstrates an end-to-end AOI-style workflow; it is NOT a rigorous AOI inspection method and NOT production-ready.**
 >
 > - The detector is a **general-purpose electronic-component model** (YOLOv8n, 34 classes) that has **not been fine-tuned** for these specific PCBs or this inspection task.
