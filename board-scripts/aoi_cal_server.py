@@ -67,14 +67,14 @@ def save_cal(data):
 
 
 PAGE = """<!DOCTYPE html>
-<html lang="zh">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AOI 舵机标定</title>
+<title>AOI Servo Calibration</title>
 <style>
  body{font-family:system-ui,-apple-system,sans-serif;background:#111;color:#eee;
-      max-width:640px;margin:0 auto;padding:16px}
+      max-width:640px;margin:0 auto;padding:16px;position:relative}
  h1{font-size:20px;color:#4caf50}
  .card{background:#1e1e1e;border-radius:12px;padding:16px;margin-bottom:14px}
  input[type=range]{width:100%}
@@ -84,6 +84,7 @@ PAGE = """<!DOCTYPE html>
  button:active{background:#1b5e20}
  button.sec{background:#37474f}
  button.go{background:#1565c0}
+ #langBtn{position:absolute;top:12px;right:12px;padding:6px 10px;font-size:13px}
  .slot{display:flex;align-items:center;gap:8px;margin:8px 0;flex-wrap:wrap}
  .slot .name{width:70px;font-weight:bold}
  .slot .ang{width:60px;color:#ffd54f}
@@ -93,15 +94,16 @@ PAGE = """<!DOCTYPE html>
 </style>
 </head>
 <body>
-<h1>🎛 AOI 舵机标定台</h1>
+<button id="langBtn" class="sec" onclick="toggleLang()">中文</button>
+<h1 data-i18n="h1">🎛 AOI Servo Calibration Station</h1>
 
 <div class="card">
- <div>当前角度: <span class="big" id="cur">--</span>°</div>
+ <div><span data-i18n="curLabel">Current angle</span>: <span class="big" id="cur">--</span>°</div>
  <input type="range" id="slider" min="0" max="180" value="90">
  <div class="row">
   <button class="sec" onclick="nudge(-5)">-5</button>
   <button class="sec" onclick="nudge(-1)">-1</button>
-  <button onclick="moveSlider()">▶ 转到滑条角度</button>
+  <button onclick="moveSlider()" data-i18n="goSlider">▶ Go to slider angle</button>
   <button class="sec" onclick="nudge(1)">+1</button>
   <button class="sec" onclick="nudge(5)">+5</button>
  </div>
@@ -115,21 +117,70 @@ PAGE = """<!DOCTYPE html>
 </div>
 
 <div class="card">
- <b>4 个 PCB 工位标定</b>
- <div style="font-size:12px;color:#999;margin:4px 0">
-  用上面滑条把目标 PCB 转到镜头正下方 → 点对应工位的「📍记录当前角度」
+ <b data-i18n="slotsTitle">Calibrate the 4 PCB stations</b>
+ <div style="font-size:12px;color:#999;margin:4px 0" data-i18n="slotsHint">
+  Use the slider above to bring the target PCB right under the lens → press its "📍 Record current angle" button
  </div>
  <div id="slots"></div>
 </div>
 
 <div class="card">
- <b>串口日志</b>
+ <b data-i18n="logTitle">Serial log</b>
  <div id="log"></div>
 </div>
 
 <script>
+const I18N = {
+  en: {
+    title: 'AOI Servo Calibration',
+    h1: '🎛 AOI Servo Calibration Station',
+    curLabel: 'Current angle',
+    goSlider: '▶ Go to slider angle',
+    slotsTitle: 'Calibrate the 4 PCB stations',
+    slotsHint: 'Use the slider above to bring the target PCB right under the lens → press its "📍 Record current angle" button',
+    logTitle: 'Serial log',
+    uncal: 'not calibrated',
+    recBtn: '📍 Record current angle',
+    gotoBtn: '🎯 Go to station',
+    recLog: '✓ PCB{i} calibrated = {a}°',
+    errPrefix: 'ERR ',
+    langBtn: '中文'
+  },
+  zh: {
+    title: 'AOI 舵机标定',
+    h1: '🎛 AOI 舵机标定台',
+    curLabel: '当前角度',
+    goSlider: '▶ 转到滑条角度',
+    slotsTitle: '4 个 PCB 工位标定',
+    slotsHint: '用上面滑条把目标 PCB 转到镜头正下方 → 点对应工位的「📍记录当前角度」',
+    logTitle: '串口日志',
+    uncal: '未标定',
+    recBtn: '📍 记录当前角度',
+    gotoBtn: '🎯 转到工位',
+    recLog: '✓ PCB{i} 标定 = {a}°',
+    errPrefix: '错误 ',
+    langBtn: 'EN'
+  }
+};
+let lang = localStorage.getItem('aoi_cal_lang') || 'en';
+if(!I18N[lang]) lang = 'en';
+const t = k => (I18N[lang] && I18N[lang][k]) || I18N.en[k] || k;
+
 let slots = {};
 const $ = id => document.getElementById(id);
+
+function applyLang(){
+  document.documentElement.lang = lang;
+  document.title = t('title');
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.getAttribute('data-i18n')); });
+  $('langBtn').textContent = t('langBtn');
+  renderSlots();
+}
+function toggleLang(){
+  lang = (lang === 'en') ? 'zh' : 'en';
+  localStorage.setItem('aoi_cal_lang', lang);
+  applyLang();
+}
 
 async function cmd(c){
   $('log').textContent += '> ' + c + '\\n';
@@ -139,7 +190,7 @@ async function cmd(c){
     const j = await r.json();
     if(j.resp) { $('log').textContent += j.resp + '\\n'; $('log').scrollTop = 1e9; }
     return j.resp || '';
-  }catch(e){ $('log').textContent += 'ERR ' + e + '\\n'; return ''; }
+  }catch(e){ $('log').textContent += t('errPrefix') + e + '\\n'; return ''; }
 }
 
 function move(a){
@@ -156,9 +207,9 @@ function renderSlots(){
   for(let i=1;i<=4;i++){
     const a = slots[i];
     h += `<div class="slot"><span class="name">PCB ${i}</span>
-      <span class="ang">${a===undefined?'未标定':a+'°'}</span>
-      <button onclick="rec(${i})">📍 记录当前角度</button>
-      <button class="go" onclick="goto(${i})" ${a===undefined?'disabled':''}>🎯 转到工位</button></div>`;
+      <span class="ang">${a===undefined?t('uncal'):a+'°'}</span>
+      <button onclick="rec(${i})">${t('recBtn')}</button>
+      <button class="go" onclick="goto(${i})" ${a===undefined?'disabled':''}>${t('gotoBtn')}</button></div>`;
   }
   $('slots').innerHTML = h;
 }
@@ -168,7 +219,7 @@ async function rec(i){
   slots[i] = a;
   await fetch('/api/cal', {method:'POST', body: JSON.stringify({slots})});
   renderSlots();
-  $('log').textContent += `✓ PCB${i} 标定 = ${a}°\\n`;
+  $('log').textContent += t('recLog').replace('{i}', i).replace('{a}', a) + '\\n';
 }
 async function goto(i){
   const a = slots[i];
@@ -183,6 +234,7 @@ async function loadCal(){
   renderSlots();
 }
 $('slider').addEventListener('input', e => $('cur').textContent = e.target.value);
+applyLang();
 loadCal();
 cmd('STATUS');
 </script>

@@ -7,11 +7,16 @@
 | 3 | Seeed XIAO ESP32-C5 | MicroPython-capable dev board | 1 | turntable controller |
 | 4 | DS3218 digital servo | 20 kg·cm, 50 Hz PWM | 1 | rotates the 4-slot dial |
 | 5 | WS2812B LED ring | 16 pixels, 5 V | 1 | PASS/FAIL verdict indicator |
-| 6 | Power supply | 5 V / 4 A, DC or screw terminal | 1 | servo + LED ring (not USB!) |
+| 6 | Power supply | 5 V / 4 A DC adapter | 1 | servo + LED ring (not USB!) |
 | 7 | MX1.25 cable | 10-pin or individual pigtails | 1 | J7 breakout |
 | 8 | Dupont wires | F/M as needed | ~6 | XIAO ↔ J7 / servo / LED |
 | 9 | Turntable dial | 4 PCB slots, 3D-printed | 1 | mounted on servo horn |
 | 10 | PCB test samples | 4 boards (known component counts) | 4 | for calibration + rules |
+| 11 | 2020 aluminum extrusion | 15 cm | 2 | frame uprights |
+| 12 | 2020 aluminum extrusion | 30 cm | 1 | frame base beam |
+| 13 | 2020 extrusion handle | 9 cm | 1 | carry handle |
+| 14 | DC power jack | panel-mount, matches the PSU plug | 1 | 5 V input connector |
+| 15 | 1/4"-20 to M5 screw adapter | camera thread adapter | 1 | camera mounting |
 
 ## Optional
 

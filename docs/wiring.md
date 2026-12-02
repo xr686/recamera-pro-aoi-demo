@@ -6,12 +6,18 @@ UART link between the reCamera Pro base board and the XIAO ESP32-C5 turntable co
 
 | Pin | Function | Note |
 |-----|----------|------|
-| 1–4 | CAN | not used in this demo |
+| 1–4 | CAN0_RXD / CAN0_TXD / CAN1_RXD / CAN1_TXD (M0) | not used in this demo |
 | 5   | UART4_TX (GPIO5_A2) | board → XIAO (RX side) |
-| 6   | UART4_RX (GPIO5_A5) | board ← XIAO (TX side) |
-| 7–8 | 12–24 V power | ⚠️ **HIGH VOLTAGE — NEVER connect these to the XIAO** |
+| 6   | UART4_RX (GPIO5_A3) | board ← XIAO (TX side) |
+| 7–8 | 12–24 V power (12to24V_IO1 / IO2) | ⚠️ **HIGH VOLTAGE — NEVER connect these to the XIAO** |
 | 9   | GND | common ground |
-| 10  | spare | — |
+| 10  | DC_IN (board DC input rail, fused 1.5 A) | ⚠️ power rail — **do not connect to the XIAO** |
+
+> ⚠️ J7 pins **7 and 8 carry 12–24 V**, and pin **10 is the board DC input
+> rail** (behind a 1.5 A fuse). Double-check the pinout before plugging
+> anything in — connecting any of these to the XIAO will destroy it. The J7
+> header provides **no 3.3 V/5 V power pin**, so the XIAO must be powered
+> separately over its USB-C port.
 
 On the board side, UART4 appears as `/dev/ttyS4` (115200 8N1, raw).
 
@@ -44,6 +50,7 @@ WS2812B ring: DIN=D1(GPIO0), VCC=PSU 5V, GND=PSU GND
 ```
 
 - Baud rate: **115200, 8N1**, no flow control, line-based ASCII protocol.
-- J7 pins 7/8 carry 12–24 V — double-check before plugging anything in.
+- J7 pins 7/8 carry 12–24 V and pin 10 is the fused DC input rail —
+  double-check before plugging anything in; none of them may touch the XIAO.
 - Power the servo + LED ring from the external 5 V 4 A supply, **not** from the
   XIAO USB/3V3 rail (stall current will brown out the MCU).

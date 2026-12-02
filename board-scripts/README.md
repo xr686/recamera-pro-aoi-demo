@@ -19,9 +19,12 @@ ssh root@<BOARD_IP> 'chmod +x /etc/init.d/S98aoi_autostart && /etc/init.d/S98aoi
 
 ## aoi_cal_server.py — calibration web UI (:8899)
 
-Open `http://<BOARD_IP>:8899/` in a browser on the same network. Jog the
+Open `http://<BOARD_IP>:8899/` in a browser on the same network. The page is
+**bilingual (Chinese / English)** — it defaults to English; use the
+中文 / EN toggle at the top right to switch instantly (the choice is
+remembered in `localStorage`). Jog the
 servo with a slider (±1°/±5° nudge), rotate each of the 4 PCB slots under the
-camera lens, and click **📍 记录当前角度** to record the angle. Calibration is
+camera lens, and click **📍 Record current angle** to record the angle. Calibration is
 persisted to `/userdata/aoi-cal.json`:
 
 ```json

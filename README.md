@@ -130,7 +130,9 @@ deliverable.
 
 1. **Build the hardware** — get the parts in [`docs/bom.md`](docs/bom.md),
    wire everything per [`docs/wiring.md`](docs/wiring.md).
-   ⚠️ J7 pins 7/8 carry 12–24 V — never connect them to the XIAO.
+   ⚠️ J7 pins 7/8 carry 12–24 V and pin 10 is the board DC input rail
+   (fused 1.5 A) — never connect any of them to the XIAO. J7 has no
+   3.3 V/5 V pin; power the XIAO over its own USB-C port.
 2. **Flash the XIAO ESP32-C5** (from a PC):
    ```bash
    cd xiao-firmware && ./prep.sh
