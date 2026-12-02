@@ -158,7 +158,7 @@ deliverable.
 |------|----------|
 | [`camera-app/`](camera-app/) | **one-click bundle** `aoi-pcb-detect.tar.gz` (app + model, 5.4 MB) and `install.py` deployer |
 | [`xiao-firmware/`](xiao-firmware/) | ESP32-C5 MicroPython firmware, flashing scripts, MicroPython v1.29.0 bin |
-| [`board-scripts/`](board-scripts/) | calibration web UI (:8899), demo conductor (M8b template-matching version + legacy count-based version), boot autostart |
+| [`board-scripts/`](board-scripts/) | **zero-install calibration page `calibration.html`** (Web Serial over USB, open in Chrome/Edge), board-side calibration web UI (:8899), demo conductor (M8b template-matching version + legacy count-based version), boot autostart |
 | [`model-conversion/`](model-conversion/) | how the RKNN model was produced (retrain/reconvert reference) |
 | [`docs/wiring.md`](docs/wiring.md) | J7 pinout + full wiring table |
 | [`docs/bom.md`](docs/bom.md) | bill of materials |
@@ -189,8 +189,14 @@ deliverable.
 4. **Install board scripts + calibrate**:
    ```bash
    cd ../board-scripts              # see board-scripts/README.md for scp steps
-   # then open http://<BOARD_IP>:8899/ and record the angle of each of the 4 stations
    ```
+   Easiest calibration: **open [`board-scripts/calibration.html`](board-scripts/calibration.html)
+   directly in desktop Chrome/Edge** — plug the XIAO into your PC over USB,
+   click Connect, jog each of the 4 stations under the lens and record its
+   angle. No Python needed. Export `aoi-cal.json` and
+   `scp aoi-cal.json root@<BOARD_IP>:/userdata/`.
+   (Alternative: board-side UI at `http://<BOARD_IP>:8899/`, which calibrates
+   through the board's UART link.)
 5. **Capture the golden template + set rules** on the board: with the intact
    reference PCB under the lens at station 1, collect its live detection boxes
    (WebSocket `ws://127.0.0.1:8124`, `type:"results"` messages) into

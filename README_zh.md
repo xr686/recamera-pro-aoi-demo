@@ -145,7 +145,7 @@ M8b 参数（`board-scripts/aoi_conductor.py`）：
 |------|----------|
 | [`camera-app/`](camera-app/) | **一键打包件** `aoi-pcb-detect.tar.gz`（App + 模型，5.4 MB）及 `install.py` 部署脚本 |
 | [`xiao-firmware/`](xiao-firmware/) | ESP32-C5 MicroPython 固件、烧录脚本、MicroPython v1.29.0 bin |
-| [`board-scripts/`](board-scripts/) | 标定 Web UI（:8899）、演示 conductor（M8b 模板匹配版 + 旧版纯计数版）、开机自启动 |
+| [`board-scripts/`](board-scripts/) | **免安装标定页 `calibration.html`**（Web Serial USB 直连，Chrome/Edge 打开即用）、板端标定 Web UI（:8899）、演示 conductor（M8b 模板匹配版 + 旧版纯计数版）、开机自启动 |
 | [`model-conversion/`](model-conversion/) | RKNN 模型的制作过程（重训练/重转换参考） |
 | [`docs/wiring.md`](docs/wiring.md) | J7 引脚定义 + 完整接线表 |
 | [`docs/bom.md`](docs/bom.md) | 物料清单（BOM） |
@@ -175,9 +175,14 @@ M8b 参数（`board-scripts/aoi_conductor.py`）：
    [`camera-app/README.md`](camera-app/README.md)。
 4. **安装板端脚本 + 标定**：
    ```bash
-   cd ../board-scripts              # see board-scripts/README.md for scp steps
-   # then open http://<BOARD_IP>:8899/ and record the angle of each of the 4 stations
+   cd ../board-scripts              # scp 步骤见 board-scripts/README.md
    ```
+   最简单的标定方式：**用桌面版 Chrome/Edge 直接打开
+   [`board-scripts/calibration.html`](board-scripts/calibration.html)** ——
+   XIAO 用 USB 线接电脑，点「连接」，把 4 个工位逐个转到镜头下并记录角度。
+   无需 Python。完成后导出 `aoi-cal.json` 并
+   `scp aoi-cal.json root@<板IP>:/userdata/`。
+   （备选：板端 UI `http://<板IP>:8899/`，经板子 UART 链路标定。）
 5. **采集金样板 + 设置规则**（在板子上）：把完好参考 PCB 放在工位 1
    镜头下，将其实时检测框（WebSocket `ws://127.0.0.1:8124`，
    `type:"results"` 消息）收集到 `/userdata/aoi-template.json` —— 格式

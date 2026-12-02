@@ -1,10 +1,13 @@
 # board-scripts — scripts running on the reCamera Pro
 
-These run **on the board** (reCamera OS, busybox userland), not on your PC.
+Most of these run **on the board** (reCamera OS, busybox userland), not on your PC.
+The exception is `calibration.html`, which runs **on your PC** — a zero-install,
+single-file calibration page (see below).
 
 | File | Install to | Purpose |
 |------|-----------|---------|
-| `aoi_cal_server.py` | `/userdata/aoi_cal_server.py` | servo calibration web UI on port **8899** |
+| `calibration.html` | (none — open on your PC) | **zero-install** servo calibration page: Web Serial over USB straight to the XIAO, no Python needed |
+| `aoi_cal_server.py` | `/userdata/aoi_cal_server.py` | servo calibration web UI on port **8899** (board-side UART path) |
 | `aoi_conductor.py`  | `/userdata/aoi_conductor.py` | main demo loop (M8b): rotate → sample WS detections → golden-template match → missing-part list → LED verdict |
 | `aoi_conductor_legacy.py` | (reference only) | original count-based conductor (tails `app.log`, exact median-count rules) — kept for reference/rollback |
 | `S98aoi_autostart`  | `/etc/init.d/S98aoi_autostart` (chmod +x) | power-on autostart for both scripts + UART/GPIO setup |
@@ -17,9 +20,39 @@ scp S98aoi_autostart root@<BOARD_IP>:/etc/init.d/
 ssh root@<BOARD_IP> 'chmod +x /etc/init.d/S98aoi_autostart && /etc/init.d/S98aoi_autostart start'
 ```
 
-## aoi_cal_server.py — calibration web UI (:8899)
+## calibration.html — zero-install calibration page (recommended)
 
-Open `http://<BOARD_IP>:8899/` in a browser on the same network. The page is
+**Just download `calibration.html` and double-click it** — no Python, no board
+deployment, no server. It uses the browser's [Web Serial API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Serial_API)
+to talk to the XIAO ESP32-C5 **directly over USB**, using the same line protocol
+the firmware already accepts on its USB serial console (`SERVO`, `GOTO`, `LED`, `STATUS`).
+
+Requirements: **desktop Chrome or Edge** (Web Serial is not available in
+Firefox/Safari or phone browsers). Plug the XIAO into your computer with a USB
+cable, click **🔌 Connect** and pick its serial port (115200 baud).
+
+Same bilingual UI as the board-side page (中文 / EN toggle, remembered in the
+browser): servo jog slider with ±1°/±5° nudge, four station **📍 Record current
+angle** buttons, plus a quick LED-ring PASS/FAIL test.
+
+Angles are saved in the browser automatically. When calibration is done, click
+**💾 Export aoi-cal.json** and copy the file to the camera board — the conductor
+reads it from there:
+
+```bash
+scp aoi-cal.json root@<BOARD_IP>:/userdata/aoi-cal.json
+```
+
+> Note: while calibrating over USB, keep the XIAO's 3-wire UART link to the
+> board disconnected or make sure the conductor is stopped
+> (`touch /tmp/aoi_conductor.stop`), so the two command sources don't fight
+> over the servo. Reconnect / restart the conductor when you're done.
+
+## aoi_cal_server.py — calibration web UI (:8899, board-side alternative)
+
+Open `http://<BOARD_IP>:8899/` in a browser on the same network. Use this
+variant when you want to calibrate **through the board's UART link** (XIAO
+stays wired to the base board, no USB cable to a PC needed). The page is
 **bilingual (Chinese / English)** — it defaults to English; use the
 中文 / EN toggle at the top right to switch instantly (the choice is
 remembered in `localStorage`). Jog the
