@@ -162,6 +162,7 @@ deliverable.
 | [`model-conversion/`](model-conversion/) | how the RKNN model was produced (retrain/reconvert reference) |
 | [`docs/wiring.md`](docs/wiring.md) | J7 pinout + full wiring table |
 | [`docs/bom.md`](docs/bom.md) | bill of materials |
+| [`hardware/`](hardware/) | 3D-printed servo turntable disc STL (v4, Ø160 × 5 mm) + print/assembly notes |
 
 ## Quick start
 
@@ -244,6 +245,7 @@ banner `AOI-TEST-FW v0.3 XIAO-ESP32C5 READY`. Details in
 |------|--------|
 | `camera-app/aoi-pcb-detect.tar.gz` | `aef1eaf0c20b47015f65fe1f2d45b85d0dd60875dd5e6af517ccaa914b335efb` |
 | `xiao-firmware/SEEED_XIAO_ESP32C5-v1.29.0.bin` | `f4bb87c2e5fb8bd6628b53e7bf66989b30de76e36c9ca7a0953f3fbc6bccc05a` |
+| `hardware/servo_disc_160mm_DS3218_v4.stl` | `0acd9dd6505d3d9ba92048eb88ee903f8d485b7ae2fe53aff98788c9eed07a79` |
 
 Verify: `sha256sum camera-app/aoi-pcb-detect.tar.gz`
 
